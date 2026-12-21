@@ -141,7 +141,7 @@ def download_zip_files(urls, the_dir: Path) -> None:
         Uses a temporary directory for caching during download.
     """
     with tempfile.TemporaryDirectory() as tmpdir:
-        cache_names = tmpdir.joinpath(f"{the_dir.stem}.sqlite")
+        cache_names = Path(tmpdir).joinpath(f"{the_dir.stem}.sqlite")
         r = ar.retrieve(urls, "binary", cache_name=cache_names, ssl=False)
         files = [the_dir.joinpath(url.split("/")[-1]) for url in urls]
         [files[i].write_bytes(io.BytesIO(r[i]).getbuffer()) for i in range(len(files))]

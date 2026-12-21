@@ -10,7 +10,12 @@ Copyright (c) 2023-2024 Wenyu Ouyang. All rights reserved.
 
 import numpy as np
 import json
-from hydroutils.hydro_file import NumpyArrayEncoder, serialize_json_np, serialize_json
+from hydroutils.hydro_file import (
+    NumpyArrayEncoder,
+    download_zip_files,
+    serialize_json_np,
+    serialize_json,
+)
 
 
 def test_default_with_ndarray():
@@ -82,3 +87,22 @@ def test_serialize_json_with_non_ascii(tmp_path):
     assert data["name"] == "张三"
     assert data["age"] == 30
     assert data["city"] == "大连"
+
+
+def test_download_zip_files_writes_each_response(tmp_path, monkeypatch):
+    """The temporary SQLite cache must be usable during the download."""
+    from pathlib import Path
+
+    import async_retriever
+
+    def retrieve(urls, read_method, *, cache_name, **kwargs):
+        assert read_method == "binary"
+        Path(cache_name).touch()
+        return [b"first", b"second"]
+
+    monkeypatch.setattr(async_retriever, "retrieve", retrieve)
+    download_zip_files(
+        ["https://example.org/a.zip", "https://example.org/b.zip"], tmp_path
+    )
+    assert (tmp_path / "a.zip").read_bytes() == b"first"
+    assert (tmp_path / "b.zip").read_bytes() == b"second"
