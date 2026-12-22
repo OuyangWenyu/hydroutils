@@ -1,4 +1,4 @@
-"""
+r"""
 Author: Wenyu Ouyang
 Date: 2025-01-17
 LastEditTime: 2025-10-28 08:22:40
@@ -8,11 +8,12 @@ FilePath: \hydroutils\hydroutils\hydro_correct.py
 Copyright (c) 2023-2026 Wenyu Ouyang. All rights reserved.
 """
 
-import pandas as pd
+from typing import Optional, Tuple
+
 import numpy as np
+import pandas as pd
 from scipy import sparse
 from scipy.sparse.linalg import spsolve
-from typing import Optional, Tuple
 
 
 class HydrographCorrector:
@@ -422,6 +423,7 @@ def apply_smooth_correction(
         3. Applies smoothing and interpolation
         4. Returns corrected data
     """
+    del original_data  # Retain the existing keyword for callers.
     if discharge_column not in modified_data.columns:
         raise ValueError(f"数据中缺少径流列: {discharge_column}")
 
@@ -430,9 +432,9 @@ def apply_smooth_correction(
 
     # 提取时间和径流数据
     time_points = (
-        pd.to_datetime(modified_data[time_column]).astype(np.int64) / 1e9
+        pd.to_datetime(modified_data[time_column]).astype(np.int64).to_numpy() / 1e9
     )  # 转换为秒数
-    discharge_values = modified_data[discharge_column].values
+    discharge_values = modified_data[discharge_column].to_numpy()
 
     # 创建修正器
     corrector = HydrographCorrector(time_points, discharge_values)
@@ -485,13 +487,14 @@ def apply_water_balance_correction(
         - Ensures all discharge values remain non-negative
     """
     # 1. 验证输入数据
+    del original_data  # Retain the existing keyword for callers.
     if discharge_column not in modified_data.columns:
         raise ValueError(f"数据中缺少径流列: {discharge_column}")
     if time_column not in modified_data.columns:
         raise ValueError(f"数据中缺少时间列: {time_column}")
 
     # 2. 提取径流数据
-    discharge_values = modified_data[discharge_column].values
+    discharge_values = modified_data[discharge_column].to_numpy()
 
     # 3. 计算水量平衡
     if net_rain_column in modified_data.columns:
@@ -558,7 +561,7 @@ def calculate_water_balance_metrics(
         - Water balance error is only calculated if net rainfall data is available
         - All statistics are computed ignoring any NaN values
     """
-    metrics = {}
+    metrics: dict = {}
 
     # 计算净雨总量
     if net_rain_column in data.columns:
@@ -628,8 +631,8 @@ def validate_correction_quality(
     ):
         raise ValueError(f"数据中缺少径流列: {discharge_column}")
 
-    original_values = original_data[discharge_column].values
-    corrected_values = corrected_data[discharge_column].values
+    original_values = original_data[discharge_column].to_numpy()
+    corrected_values = corrected_data[discharge_column].to_numpy()
 
     # 计算质量指标
     mse = np.mean((corrected_values - original_values) ** 2)

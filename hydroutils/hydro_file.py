@@ -8,23 +8,25 @@ FilePath: \\hydroutils\\hydroutils\\hydro_file.py
 Copyright (c) 2023-2024 Wenyu Ouyang. All rights reserved.
 """
 
-from collections import OrderedDict
 import fnmatch
-import io
-import os
-import platform
 import json
 import logging
-from pathlib import Path
-import pickle
+import os
+
+# Pickle compatibility is required. Class lookup is blocked unless the caller
+# explicitly opts in to restoring objects from a trusted local file.
+import pickle  # nosec B403
+import platform
 import re
 import tempfile
 import zipfile
+from collections import OrderedDict
+from pathlib import Path
 from urllib import parse
-import urllib
+
+import async_retriever as ar
 import numpy as np
 import requests
-import async_retriever as ar
 
 
 def zip_extract(the_dir) -> None:
@@ -76,7 +78,7 @@ def unzip_nested_zip(dataset_zip, path_unzip):
             )
             logging.warning(f"The directory is: {path_unzip}")
             logging.warning(f"Error message: {e}")
-    for root, dirs, files in os.walk(path_unzip):
+    for root, _dirs, files in os.walk(path_unzip):
         for filename in files:
             if re.search(r"\.zip$", filename):
                 file_spec = os.path.join(root, filename)
@@ -84,9 +86,25 @@ def unzip_nested_zip(dataset_zip, path_unzip):
                 unzip_nested_zip(file_spec, new_dir)
 
 
+def _remote_filename(url):
+    parsed = parse.urlsplit(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise ValueError("Downloads require an HTTP or HTTPS URL.")
+    name = parse.unquote(parsed.path.rsplit("/", 1)[-1])
+    if not name or name in {".", ".."} or any(c in name for c in "/\\:"):
+        raise ValueError("Expected a single file name in the URL.")
+    return name
+
+
+def _download_binary(url, path):
+    _remote_filename(url)
+    response = requests.get(url, timeout=30)
+    response.raise_for_status()
+    Path(path).write_bytes(response.content)
+
+
 def zip_file_name_from_url(data_url, data_dir):
-    data_url_str = data_url.split("/")
-    filename = parse.unquote(data_url_str[-1])
+    filename = _remote_filename(data_url)
     zipfile_path = os.path.join(data_dir, filename)
     unzip_dir = os.path.join(data_dir, filename[:-4])
     return zipfile_path, unzip_dir
@@ -120,11 +138,12 @@ def download_one_zip(data_url, data_dir) -> None:
         if not os.path.isdir(unzip_dir):
             os.makedirs(unzip_dir)
         r = requests.get(data_url, stream=True, timeout=30)
+        r.raise_for_status()
         with open(zipfile_path, "wb") as py_file:
             for chunk in r.iter_content(chunk_size=1024):  # 1024 bytes
                 if chunk:
                     py_file.write(chunk)
-        unzip_nested_zip(zipfile_path, unzip_dir), download_small_file
+        unzip_nested_zip(zipfile_path, unzip_dir)
 
 
 def download_zip_files(urls, the_dir: Path) -> None:
@@ -141,10 +160,14 @@ def download_zip_files(urls, the_dir: Path) -> None:
         Uses a temporary directory for caching during download.
     """
     with tempfile.TemporaryDirectory() as tmpdir:
-        cache_names = tmpdir.joinpath(f"{the_dir.stem}.sqlite")
-        r = ar.retrieve(urls, "binary", cache_name=cache_names, ssl=False)
-        files = [the_dir.joinpath(url.split("/")[-1]) for url in urls]
-        [files[i].write_bytes(io.BytesIO(r[i]).getbuffer()) for i in range(len(files))]
+        cache_names = Path(tmpdir).joinpath(f"{the_dir.stem}.sqlite")
+        files = [the_dir / _remote_filename(url) for url in urls]
+        responses = ar.retrieve(urls, "binary", cache_name=cache_names)
+        payloads = [item for item in responses if isinstance(item, bytes)]
+        if len(responses) != len(files) or len(payloads) != len(files):
+            raise ValueError("Expected one binary response per ZIP file.")
+        for path, payload in zip(files, payloads):
+            path.write_bytes(payload)
 
 
 def download_small_zip(data_url, data_dir) -> None:
@@ -158,13 +181,13 @@ def download_small_zip(data_url, data_dir) -> None:
         None
 
     Note:
-        Uses urllib.request for downloading small files.
+        Downloads raw bytes over HTTP or HTTPS.
     """
     zipfile_path, unzip_dir = zip_file_name_from_url(data_url, data_dir)
     if not is_there_file(zipfile_path, unzip_dir):
         if not os.path.isdir(unzip_dir):
             os.mkdir(unzip_dir)
-        zipfile_path, _ = urllib.request.urlretrieve(data_url, zipfile_path)
+        _download_binary(data_url, zipfile_path)
         unzip_nested_zip(zipfile_path, unzip_dir)
 
 
@@ -200,7 +223,7 @@ def download_excel(data_url, temp_file) -> None:
         Only downloads if the file doesn't already exist locally.
     """
     if not os.path.isfile(temp_file):
-        urllib.request.urlretrieve(data_url, temp_file)
+        _download_binary(data_url, temp_file)
 
 
 def download_a_file_from_google_drive(drive, dir_id, download_dir) -> None:
@@ -222,9 +245,9 @@ def download_a_file_from_google_drive(drive, dir_id, download_dir) -> None:
         {"q": f"'{dir_id}' in parents and trashed=false"}
     ).GetList()
     for file in file_list:
-        print(f'title: {file["title"]}, id: {file["id"]}')
+        print(f"title: {file['title']}, id: {file['id']}")
         file_dl = drive.CreateFile({"id": file["id"]})
-        print(f'mimetype is {file_dl["mimeType"]}')
+        print(f"mimetype is {file_dl['mimeType']}")
         if file_dl["mimeType"] == "application/vnd.google-apps.folder":
             download_dir_sub = os.path.join(download_dir, file_dl["title"])
             if not os.path.isdir(download_dir_sub):
@@ -265,7 +288,7 @@ def unserialize_json_ordered(my_file):
     Returns:
         OrderedDict: Dictionary with preserved key order from the JSON file.
     """
-    with open(my_file, "r") as fp:
+    with open(my_file) as fp:
         m_dict = json.load(fp, object_pairs_hook=OrderedDict)
     return m_dict
 
@@ -279,7 +302,7 @@ def unserialize_json(my_file):
     Returns:
         object: Python object (typically dict or list) loaded from the JSON file.
     """
-    with open(my_file, "r") as fp:
+    with open(my_file) as fp:
         my_object = json.load(fp)
     return my_object
 
@@ -358,8 +381,17 @@ def serialize_pickle(my_object, my_file) -> None:
         pickle.dump(my_object, f)
 
 
-def unserialize_pickle(my_file):
-    """Load an object from a pickle file.
+class _DataUnpickler(pickle.Unpickler):
+    def find_class(self, module, name):
+        raise ValueError("Loading classes requires an explicitly trusted local pickle.")
+
+
+def unserialize_pickle(my_file, *, trusted=False):
+    """Read a local pickle. Never open files from untrusted sources.
+
+    Plain data needs no class imports. To restore custom classes or array
+    objects, pass trusted=True only for files whose origin you have verified.
+    Pickle reconstruction can execute code.
 
     Args:
         my_file (str): Path to the pickle file to read.
@@ -368,8 +400,8 @@ def unserialize_pickle(my_file):
         object: Python object loaded from the pickle file.
     """
     with open(my_file, "rb") as f:
-        my_object = pickle.load(f)
-    return my_object
+        loader = pickle.Unpickler if trusted is True else _DataUnpickler
+        return loader(f).load()
 
 
 def serialize_numpy(my_array, my_file) -> None:

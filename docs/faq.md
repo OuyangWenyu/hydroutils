@@ -66,7 +66,9 @@ stats = hu.stat_error(obs_with_nan, sim_with_nan)
 ```python
 # Convert from cubic meters per second to cubic feet per second
 flow_cms = np.array([10.5, 12.3, 8.7])
-flow_cfs = hu.streamflow_unit_conv(flow_cms, np.array([1000.0]), 'ft^3/s', source_unit='m^3/s')
+flow_cfs = hu.streamflow_unit_conv(
+    flow_cms, np.array([1000.0]), "ft^3/s", source_unit="m^3/s"
+)
 ```
 
 ### Q: What performance metrics are available?
@@ -94,7 +96,7 @@ simulated_series = observed_series + np.random.normal(0, 0.1, (5, 100))
 all_stats = hu.stat_errors(observed_series, simulated_series)
 
 # Extract NSE values for all stations
-nse_values = [stats['NSE'][0] for stats in all_stats]
+nse_values = [stats["NSE"][0] for stats in all_stats]
 ```
 
 ### Q: Can I work with pandas DataFrames?
@@ -104,9 +106,9 @@ nse_values = [stats['NSE'][0] for stats in all_stats]
 import pandas as pd
 
 # Convert DataFrame columns to numpy arrays
-df = pd.read_csv('streamflow_data.csv')
-obs = df['observed'].values
-sim = df['simulated'].values
+df = pd.read_csv("streamflow_data.csv")
+obs = df["observed"].values
+sim = df["simulated"].values
 
 stats = hu.stat_error(obs, sim)
 ```
@@ -116,11 +118,11 @@ stats = hu.stat_error(obs, sim)
 **A:** Use the time processing functions:
 ```python
 # Detect time interval automatically
-time_series = pd.date_range('2020-01-01', periods=100, freq='D')
+time_series = pd.date_range("2020-01-01", periods=100, freq="D")
 interval = hu.detect_time_interval(time_series)
 
 # Validate unit compatibility
-is_compatible = hu.validate_unit_compatibility('cms', 'streamflow')
+is_compatible = hu.validate_unit_compatibility("cms", "streamflow")
 ```
 
 ## Visualization
@@ -133,17 +135,17 @@ import matplotlib.pyplot as plt
 
 # Time series plot
 fig, ax = hu.plot_timeseries(
-    dates, observed, simulated,
-    labels=['Observed', 'Simulated'],
-    title='Streamflow Comparison'
+    dates,
+    observed,
+    simulated,
+    labels=["Observed", "Simulated"],
+    title="Streamflow Comparison",
 )
 plt.show()
 
 # Performance scatter plot
 fig, ax = hu.plot_scatter_performance(
-    observed, simulated,
-    add_stats=True,
-    add_1to1_line=True
+    observed, simulated, add_stats=True, add_1to1_line=True
 )
 plt.show()
 ```
@@ -156,7 +158,7 @@ plt.show()
 hu.set_hydro_plot_style()
 
 # Use hydrological color schemes
-colors = hu.get_hydro_colors(data_type='streamflow')
+colors = hu.get_hydro_colors(data_type="streamflow")
 ```
 
 ## Advanced Features
@@ -219,8 +221,8 @@ print(f"NaN count in simulated: {np.isnan(simulated).sum()}")
 def process_large_dataset(large_array, chunk_size=10000):
     results = []
     for i in range(0, len(large_array), chunk_size):
-        chunk = large_array[i:i+chunk_size]
-        result = hu.stat_error(chunk['obs'], chunk['sim'])
+        chunk = large_array[i : i + chunk_size]
+        result = hu.stat_error(chunk["obs"], chunk["sim"])
         results.append(result)
     return results
 ```

@@ -1,4 +1,4 @@
-"""
+r"""
 Author: MHPI group, Wenyu Ouyang
 Date: 2021-12-31 11:08:29
 LastEditTime: 2025-08-04 09:13:42
@@ -10,14 +10,16 @@ Copyright (c) 2021-2022 MHPI group, Wenyu Ouyang. All rights reserved.
 
 import copy
 import itertools
+import sys
 import warnings
-from typing import Dict, List, Tuple, Union, Optional, Any, Callable
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+
 import HydroErr as he
 import numpy as np
-import scipy.stats
-from scipy.stats import wilcoxon
-from scipy import signal
 import pandas as pd
+import scipy.stats
+from scipy import signal
+from scipy.stats import wilcoxon
 
 ALL_METRICS = ["Bias", "RMSE", "ubRMSE", "Corr", "R2", "NSE", "KGE", "FHV", "FLV"]
 
@@ -226,6 +228,7 @@ def flood_peak_timing(
         https://doi.org/10.5194/hess-2020-221
     """
     # verify inputs
+    del datetime_coord  # Retain the existing keyword for callers.
     _validate_inputs(obs, sim)
 
     # get time series with only valid observations (scipy's find_peaks doesn't guarantee correctness with NaNs)
@@ -350,7 +353,6 @@ def _create_metric_function(
 
 
 # 动态生成所有指标函数并添加到当前模块
-import sys
 
 current_module = sys.modules[__name__]
 
@@ -381,18 +383,14 @@ def pbias(
     float
         Percent bias value
     """
-    observed = np.asarray(observed)
-    simulated = np.asarray(simulated)
-
-    # Remove NaN values
-    mask = ~(np.isnan(observed) | np.isnan(simulated))
-    observed = observed[mask]
-    simulated = simulated[mask]
-
-    if len(observed) == 0:
+    obs = np.asarray(observed)
+    sim = np.asarray(simulated)
+    mask = ~(np.isnan(obs) | np.isnan(sim))
+    obs = obs[mask]
+    sim = sim[mask]
+    if not len(obs):
         return np.nan
-
-    return np.sum(simulated - observed) / np.sum(observed) * 100
+    return np.sum(sim - obs) / np.sum(obs) * 100
 
 
 def add_metric(func_name: str, he_func_name: str, description: str) -> None:
@@ -474,8 +472,6 @@ def stat_error_i(targ_i: np.ndarray, pred_i: np.ndarray) -> Dict[str, float]:
         r2 = he.r_squared(xx, yy)
         nse = he.nse(xx, yy)
         kge = he.kge_2009(xx, yy)
-        # percent bias
-        pbias = np.sum(xx - yy) / np.sum(yy) * 100
         # FHV the peak flows bias 2%
         # FLV the low flows bias bottom 30%, log space
         pred_sort = np.sort(xx)
@@ -488,17 +484,17 @@ def stat_error_i(targ_i: np.ndarray, pred_i: np.ndarray) -> Dict[str, float]:
         hightarget = target_sort[indexhigh:]
         pbiaslow = np.sum(lowpred - lowtarget) / np.sum(lowtarget) * 100
         pbiashigh = np.sum(highpred - hightarget) / np.sum(hightarget) * 100
-        return dict(
-            Bias=bias,
-            RMSE=rmse,
-            ubRMSE=ubrmse,
-            Corr=corr,
-            R2=r2,
-            NSE=nse,
-            KGE=kge,
-            FHV=pbiashigh,
-            FLV=pbiaslow,
-        )
+        return {
+            "Bias": bias,
+            "RMSE": rmse,
+            "ubRMSE": ubrmse,
+            "Corr": corr,
+            "R2": r2,
+            "NSE": nse,
+            "KGE": kge,
+            "FHV": pbiashigh,
+            "FLV": pbiaslow,
+        }
     else:
         raise ValueError(
             "The number of data is less than 2, we don't calculate the statistics."
@@ -574,17 +570,17 @@ def stat_error(
         # but for ET, it is not very resonable to calculate the metric for each basin in this way, for example,
         # the non_nan_idx: [1, 9, 17, 33, 41], then there are 16 elements in 17 -> 33, so use all_non_nan_idx is better
         # hence we don't use each_non_nan_idx finally
-        out_dict: Dict[str, List[float]] = dict(
-            Bias=[],
-            RMSE=[],
-            ubRMSE=[],
-            Corr=[],
-            R2=[],
-            NSE=[],
-            KGE=[],
-            FHV=[],
-            FLV=[],
-        )
+        out_dict: Dict[str, List[float]] = {
+            "Bias": [],
+            "RMSE": [],
+            "ubRMSE": [],
+            "Corr": [],
+            "R2": [],
+            "NSE": [],
+            "KGE": [],
+            "FHV": [],
+            "FLV": [],
+        }
     if fill_nan == "sum":
         for i in range(target.shape[0]):
             tmp = target[i]
@@ -659,7 +655,6 @@ def stat_error(
                 Corr[k] = scipy.stats.pearsonr(xx, yy)[0]
                 yymean = yy.mean()
                 SST: float = np.sum((yy - yymean) ** 2)
-                SSReg: float = np.sum((xx - yymean) ** 2)
                 SSRes: float = np.sum((yy - xx) ** 2)
                 R2[k] = 1 - SSRes / SST
                 NSE[k] = 1 - SSRes / SST
@@ -682,17 +677,17 @@ def stat_error(
                 warnings.simplefilter("ignore", category=RuntimeWarning)
                 PBiaslow[k] = np.sum(lowpred - lowtarget) / np.sum(lowtarget) * 100
             PBiashigh[k] = np.sum(highpred - hightarget) / np.sum(hightarget) * 100
-    outDict = dict(
-        Bias=Bias,
-        RMSE=RMSE,
-        ubRMSE=ubRMSE,
-        Corr=Corr,
-        R2=R2,
-        NSE=NSE,
-        KGE=KGe,
-        FHV=PBiashigh,
-        FLV=PBiaslow,
-    )
+    outDict = {
+        "Bias": Bias,
+        "RMSE": RMSE,
+        "ubRMSE": ubRMSE,
+        "Corr": Corr,
+        "R2": R2,
+        "NSE": NSE,
+        "KGE": KGe,
+        "FHV": PBiashigh,
+        "FLV": PBiaslow,
+    }
     # "The CDF of BFLV will not reach 1.0 because some basins have all zero flow observations for the "
     # "30% low flow interval, the percent bias can be infinite\n"
     # "The number of these cases is " + str(num_lowtarget_zero)
@@ -701,7 +696,7 @@ def stat_error(
 
 def stat_errors(
     target: np.ndarray, pred: np.ndarray, fill_nan: Optional[List[str]] = None
-) -> List[Dict[str, np.ndarray]]:
+) -> List[Union[Dict[str, np.ndarray], Dict[str, List[float]]]]:
     """Calculate statistical metrics for 3D arrays with multiple variables.
 
     This function extends stat_error to handle 3D arrays where the third dimension
@@ -1083,7 +1078,7 @@ def wilcoxon_t_test_for_lst(x_lst, rnd_num=2):
     return w, p
 
 
-def cal_fdc(data: np.array, quantile_num=100):
+def cal_fdc(data: np.ndarray, quantile_num=100):
     """Calculate Flow Duration Curves (FDC) for multiple time series.
 
     This function computes flow duration curves for multiple time series data,

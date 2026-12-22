@@ -1,4 +1,4 @@
-"""
+r"""
 Author: Wenyu Ouyang
 Date: 2025-01-17
 LastEditTime: 2025-08-17 09:29:42
@@ -8,10 +8,11 @@ FilePath: \hydromodeld:\Code\hydroutils\hydroutils\hydro_event.py
 Copyright (c) 2023-2026 Wenyu Ouyang. All rights reserved.
 """
 
+from datetime import datetime as _datetime
+from typing import Dict, List, Optional, Tuple
+
 import numpy as np
 import pandas as pd
-from datetime import datetime
-from typing import List, Dict, Optional, Tuple
 
 
 def time_to_ten_digits(time_obj) -> str:
@@ -48,7 +49,7 @@ def time_to_ten_digits(time_obj) -> str:
         # 如果是字符串，尝试解析
         try:
             if isinstance(time_obj, str):
-                dt = datetime.fromisoformat(time_obj.replace("Z", "+00:00"))
+                dt = _datetime.fromisoformat(time_obj.replace("Z", "+00:00"))
                 return dt.strftime("%Y%m%d%H")
             else:
                 return "0000000000"  # 默认值
@@ -184,6 +185,7 @@ def _extract_single_event(
             - actual_end_time: End time of actual event
             Returns None if event data is invalid (less than 2 rows).
     """
+    del flood_event_col  # Retain the existing keyword for callers.
     warmup_start_idx = max(0, start_idx - warmup_length)
 
     # 提取包含预热期的数据
@@ -264,7 +266,7 @@ def get_event_indices(
         raise ValueError(f"DataFrame缺少洪水事件标记列: {flood_event_col}")
 
     # 使用底层函数处理分割逻辑
-    flood_event_array = df[flood_event_col].values
+    flood_event_array = df[flood_event_col].to_numpy()
     segments = find_flood_event_segments_from_array(flood_event_array, warmup_length)
 
     # 转换为与原接口兼容的格式
@@ -367,7 +369,7 @@ def find_flood_event_segments_from_array(
             'total_length': 4     # Total length with warmup
         }
     """
-    segments = []
+    segments: List[Dict] = []
 
     # 找到所有 flood_event > 0 的索引
     event_indices = np.where(flood_event_array > 0)[0]

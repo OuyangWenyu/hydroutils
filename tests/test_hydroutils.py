@@ -8,9 +8,10 @@ Description: Tests for `hydroutils` package
 FilePath: \hydroutils\tests\test_hydroutils.py
 Copyright (c) 2023-2024 Wenyu Ouyang. All rights reserved.
 """
-from hydroutils import hydro_time
-from hydroutils import hydro_stat
+
 import numpy as np
+
+from hydroutils import hydro_stat, hydro_time
 
 
 def test_time_func():

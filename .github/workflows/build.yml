@@ -26,6 +26,7 @@ jobs:
 
         env:
             SDKROOT: /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk
+            MPLBACKEND: Agg
         steps:
             - name: Checkout code
               uses: actions/checkout@v4
@@ -48,12 +49,25 @@ jobs:
               run: |
                   uv run pytest --cov=hydroutils --cov-report=xml --cov-report=term-missing
 
-            - name: Upload coverage to Codecov
+            - name: Validate coverage XML
               if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
-              uses: codecov/codecov-action@v3
+              shell: uv run python {0}
+              run: |
+                  import xml.etree.ElementTree as ET
+                  report = ET.parse("coverage.xml").getroot()
+                  total = int(report.attrib["lines-valid"])
+                  hits = int(report.attrib["lines-covered"])
+                  if report.tag != "coverage" or not 0 < hits <= total or not report.findall(".//class"):
+                      raise SystemExit("Expected a populated coverage report.")
+                  print(f"Coverage: {hits}/{total} lines ({hits / total:.2%})")
+
+            - name: Save coverage report
+              if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
+              uses: actions/upload-artifact@v4
               with:
-                  file: ./coverage.xml
-                  fail_ci_if_error: true
+                  name: coverage-python-3.11
+                  path: coverage.xml
+                  if-no-files-found: error
 
     lint:
         name: Code quality checks
@@ -101,14 +115,16 @@ jobs:
               run: uv python install 3.11
 
             - name: Install dependencies
-              run: uv sync --dev
+              run: uv sync --locked --dev
 
             - name: Run safety check
               run: |
-                  uv add --dev safety
-                  uv run safety check
+                  # Scan the full installed environment. Installing the scanner
+                  # into it can change the versions we are trying to audit.
+                  report="$RUNNER_TEMP/hydroutils-installed.txt"
+                  uv pip list --format freeze --python .venv/bin/python > "$report"
+                  test -s "$report"
+                  uv tool run --python 3.11 safety check --file "$report"
 
             - name: Run bandit security check
-              run: |
-                  uv add --dev bandit
-                  uv run bandit -r hydroutils/
+              run: uv tool run --python 3.11 bandit -r hydroutils/

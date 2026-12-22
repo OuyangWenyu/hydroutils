@@ -57,11 +57,13 @@ Convert between different streamflow units:
 ```python
 # Convert cubic meters per second to cubic feet per second
 flow_cms = np.array([10.5, 12.3, 8.7, 15.2])
-flow_mm3h = hu.streamflow_unit_conv(flow_cms, basin_area, source_unit='m^3/s', target_unit='mm/3h')
+flow_mm3h = hu.streamflow_unit_conv(
+    flow_cms, basin_area, source_unit="m^3/s", target_unit="mm/3h"
+)
 print(f"Flow in mm/3h: {flow_mm3h}")
 
 # Detect time interval
-time_series = pd.date_range('2020-01-01', periods=100, freq='D')
+time_series = pd.date_range("2020-01-01", periods=100, freq="D")
 interval = hu.detect_time_interval(time_series)
 print(f"Detected interval: {interval}")
 ```
@@ -70,11 +72,11 @@ print(f"Detected interval: {interval}")
 
 ```python
 # Validate unit compatibility
-is_compatible = hu.validate_unit_compatibility('cms', 'streamflow')
+is_compatible = hu.validate_unit_compatibility("cms", "streamflow")
 print(f"CMS compatible with streamflow: {is_compatible}")
 
 # Get time interval information
-interval_info = hu.get_time_interval_info('1D')
+interval_info = hu.get_time_interval_info("1D")
 print(f"Daily interval info: {interval_info}")
 ```
 
@@ -84,24 +86,24 @@ print(f"Daily interval info: {interval_info}")
 
 ```python
 # Example of processing a CSV file with hydrological data
-data = pd.read_csv('streamflow_data.csv', parse_dates=['date'])
+data = pd.read_csv("streamflow_data.csv", parse_dates=["date"])
 
 # Calculate statistics for multiple stations
-stations = ['station_001', 'station_002', 'station_003']
+stations = ["station_001", "station_002", "station_003"]
 results = {}
 
 for station in stations:
-    if f'{station}_obs' in data.columns and f'{station}_sim' in data.columns:
-        obs = data[f'{station}_obs'].dropna()
-        sim = data[f'{station}_sim'].dropna()
-        
+    if f"{station}_obs" in data.columns and f"{station}_sim" in data.columns:
+        obs = data[f"{station}_obs"].dropna()
+        sim = data[f"{station}_sim"].dropna()
+
         # Align data
         min_length = min(len(obs), len(sim))
         obs = obs[:min_length]
         sim = sim[:min_length]
-        
+
         results[station] = hu.stat_error(obs.values, sim.values)
-        
+
 # Display results
 for station, stats in results.items():
     print(f"\n{station}:")
@@ -138,11 +140,12 @@ sorted_data, probabilities = hu.ecdf(flow_data)
 
 # Plot ECDF (requires matplotlib)
 import matplotlib.pyplot as plt
+
 plt.figure(figsize=(8, 6))
 plt.plot(sorted_data, probabilities)
-plt.xlabel('Flow')
-plt.ylabel('Probability')
-plt.title('Empirical Cumulative Distribution Function')
+plt.xlabel("Flow")
+plt.ylabel("Probability")
+plt.title("Empirical Cumulative Distribution Function")
 plt.grid(True)
 plt.show()
 ```
@@ -160,7 +163,7 @@ simulated_series = observed_series + np.random.normal(0, 0.1, (5, 100))
 all_stats = hu.stat_errors(observed_series, simulated_series)
 
 # Extract NSE values for all stations
-nse_values = [stats['NSE'][0] for stats in all_stats]
+nse_values = [stats["NSE"][0] for stats in all_stats]
 print(f"NSE values for all stations: {nse_values}")
 ```
 
@@ -174,22 +177,20 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 
+
 # 1. Load data
 def load_sample_data():
     """Generate sample hydrological data"""
-    dates = pd.date_range('2020-01-01', '2022-12-31', freq='D')
+    dates = pd.date_range("2020-01-01", "2022-12-31", freq="D")
     # Simulate observed streamflow with seasonal pattern
     base_flow = 10 + 5 * np.sin(2 * np.pi * np.arange(len(dates)) / 365.25)
     observed = base_flow + np.random.normal(0, 2, len(dates))
-    
+
     # Simulate model predictions with some bias and error
     simulated = observed * 0.95 + np.random.normal(0, 1.5, len(dates))
-    
-    return pd.DataFrame({
-        'date': dates,
-        'observed': observed,
-        'simulated': simulated
-    })
+
+    return pd.DataFrame({"date": dates, "observed": observed, "simulated": simulated})
+
 
 # 2. Load and prepare data
 df = load_sample_data()
@@ -197,7 +198,7 @@ print(f"Data shape: {df.shape}")
 print(f"Date range: {df['date'].min()} to {df['date'].max()}")
 
 # 3. Calculate comprehensive statistics
-stats = hu.stat_error(df['observed'].values, df['simulated'].values)
+stats = hu.stat_error(df["observed"].values, df["simulated"].values)
 
 print("\nPerformance Metrics:")
 print(f"NSE: {stats['NSE'][0]:.3f}")
@@ -207,32 +208,37 @@ print(f"Bias: {stats['Bias'][0]:.3f}")
 print(f"Correlation: {stats['Corr'][0]:.3f}")
 
 # 4. Additional analysis
-kge_individual = hu.KGE(df['simulated'].values, df['observed'].values)
+kge_individual = hu.KGE(df["simulated"].values, df["observed"].values)
 print(f"KGE (individual calculation): {kge_individual:.3f}")
 
 # 5. Unit conversion example
 basin_area = 1000  # km^2
-flow_mm3h = hu.streamflow_unit_conv(df['observed'].values, basin_area, source_unit='m^3/s', target_unit='mm/3h')
+flow_mm3h = hu.streamflow_unit_conv(
+    df["observed"].values, basin_area, source_unit="m^3/s", target_unit="mm/3h"
+)
 print(f"Mean flow: {df['observed'].mean():.1f} m^3/s = {flow_mm3h.mean():.1f} mm/3h")
 
 # 6. Visualization (optional)
 plt.figure(figsize=(12, 8))
 
 plt.subplot(2, 1, 1)
-plt.plot(df['date'], df['observed'], label='Observed', alpha=0.7)
-plt.plot(df['date'], df['simulated'], label='Simulated', alpha=0.7)
-plt.ylabel('Streamflow (cms)')
-plt.title('Time Series Comparison')
+plt.plot(df["date"], df["observed"], label="Observed", alpha=0.7)
+plt.plot(df["date"], df["simulated"], label="Simulated", alpha=0.7)
+plt.ylabel("Streamflow (cms)")
+plt.title("Time Series Comparison")
 plt.legend()
 plt.grid(True)
 
 plt.subplot(2, 1, 2)
-plt.scatter(df['observed'], df['simulated'], alpha=0.5)
-plt.plot([df['observed'].min(), df['observed'].max()], 
-         [df['observed'].min(), df['observed'].max()], 'r--')
-plt.xlabel('Observed (cms)')
-plt.ylabel('Simulated (cms)')
-plt.title(f'Scatter Plot (NSE: {stats["NSE"][0]:.3f})')
+plt.scatter(df["observed"], df["simulated"], alpha=0.5)
+plt.plot(
+    [df["observed"].min(), df["observed"].max()],
+    [df["observed"].min(), df["observed"].max()],
+    "r--",
+)
+plt.xlabel("Observed (cms)")
+plt.ylabel("Simulated (cms)")
+plt.title(f"Scatter Plot (NSE: {stats['NSE'][0]:.3f})")
 plt.grid(True)
 
 plt.tight_layout()
@@ -264,21 +270,22 @@ except Exception as e:
 # Validate input data before analysis
 def validate_data(observed, simulated):
     """Validate input data for hydrological analysis"""
-    
+
     if len(observed) != len(simulated):
         raise ValueError("Observed and simulated data must have same length")
-    
+
     if len(observed) == 0:
         raise ValueError("Data arrays cannot be empty")
-    
+
     valid_obs = ~np.isnan(observed)
     valid_sim = ~np.isnan(simulated)
     valid_both = valid_obs & valid_sim
-    
+
     if np.sum(valid_both) < 10:
         print("Warning: Less than 10 valid data points")
-    
+
     return valid_both
+
 
 # Example usage
 obs = np.random.rand(100)

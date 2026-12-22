@@ -100,9 +100,10 @@ print(f"MAE: {metrics['mae']:.3f}")
 
 # Visualization
 import matplotlib.pyplot as plt
-fig, ax = hydroutils.plot_ecdf([obs, sim], 
-                               labels=['Observed', 'Simulated'],
-                               colors=['blue', 'red'])
+
+fig, ax = hydroutils.plot_ecdf(
+    [obs, sim], labels=["Observed", "Simulated"], colors=["blue", "red"]
+)
 plt.show()
 ```
 

@@ -32,11 +32,13 @@ import hydroutils as hu
 import pandas as pd
 
 # Sample data with flood events
-df = pd.DataFrame({
-    'time': pd.date_range('2020-01-01', periods=10),
-    'flood_event': [0, 0, 1, 1, 1, 0, 0, 1, 1, 0],
-    'flow': [100, 120, 200, 300, 250, 150, 130, 180, 220, 140]
-})
+df = pd.DataFrame(
+    {
+        "time": pd.date_range("2020-01-01", periods=10),
+        "flood_event": [0, 0, 1, 1, 1, 0, 0, 1, 1, 0],
+        "flow": [100, 120, 200, 300, 250, 150, 130, 180, 220, 140],
+    }
+)
 
 # Extract flood events
 events = hu.extract_flood_events(df, warmup_length=1)

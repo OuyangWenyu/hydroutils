@@ -48,13 +48,15 @@
 import hydroutils as hu
 
 # Calculate hydrological statistics
-nse = hu.stat_error(observed, simulated)['NSE']
+nse = hu.stat_error(observed, simulated)["NSE"]
 
 # Extract flood events
 events = hu.extract_flood_events(dataframe)
 
 # Convert streamflow units
-converted = hu.streamflow_unit_conv(data, basin_area, source_unit='m^3/s', target_unit='mm/3h')
+converted = hu.streamflow_unit_conv(
+    data, basin_area, source_unit="m^3/s", target_unit="mm/3h"
+)
 ```
 
 ## Installation

@@ -1,7 +1,7 @@
-import pytest
 import pandas as pd
-from hydroutils.hydro_time import generate_start0101_time_range
-from hydroutils.hydro_time import assign_time_start_end
+import pytest
+
+from hydroutils.hydro_time import assign_time_start_end, generate_start0101_time_range
 
 
 def test_generate_start0101_time_range_basic():

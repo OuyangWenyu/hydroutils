@@ -26,10 +26,10 @@ import numpy as np
 # Convert from mm/h to m³/s
 flow_mmh = np.array([10, 20, 15])  # mm/h
 flow_m3s = hu.streamflow_unit_conv(
-    flow_mmh, 
-    source_unit="mm/h", 
+    flow_mmh,
+    source_unit="mm/h",
     target_unit="m³/s",
-    basin_area=1000  # km²
+    basin_area=1000,  # km²
 )
 ```
 

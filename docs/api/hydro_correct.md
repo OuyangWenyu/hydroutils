@@ -42,10 +42,7 @@ def five_point_smooth(self, discharge_values: np.ndarray) -> np.ndarray:
 
 ```python
 def cubic_spline_interpolation(
-    self, 
-    x: np.ndarray, 
-    y: np.ndarray, 
-    x_new: Optional[np.ndarray] = None
+    self, x: np.ndarray, y: np.ndarray, x_new: Optional[np.ndarray] = None
 ) -> np.ndarray:
     """Perform cubic spline interpolation.
 
