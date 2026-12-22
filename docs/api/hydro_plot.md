@@ -19,22 +19,25 @@ import pandas as pd
 import numpy as np
 
 # Sample data
-dates = pd.date_range('2020-01-01', '2020-12-31', freq='D')
+dates = pd.date_range("2020-01-01", "2020-12-31", freq="D")
 observed = 10 + 5 * np.sin(2 * np.pi * np.arange(len(dates)) / 365.25)
 simulated = observed * 0.95 + np.random.normal(0, 1.5, len(dates))
 
 # Create time series plot
 fig, ax = hu.plot_timeseries(
-    dates, observed, simulated,
-    labels=['Observed', 'Simulated'],
-    title='Streamflow Comparison'
+    dates,
+    observed,
+    simulated,
+    labels=["Observed", "Simulated"],
+    title="Streamflow Comparison",
 )
 
 # Create performance scatter plot
 fig, ax = hu.plot_scatter_performance(
-    observed, simulated,
+    observed,
+    simulated,
     add_stats=True,  # Add NSE, R², etc.
-    add_1to1_line=True
+    add_1to1_line=True,
 )
 ```
 

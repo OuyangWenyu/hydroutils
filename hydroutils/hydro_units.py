@@ -6,15 +6,15 @@ including streamflow unit conversions between depth units (mm/time) and volume u
 """
 
 import re
+from typing import Optional, Tuple, Union
+
 import numpy as np
 import pandas as pd
 import pint
 import xarray as xr
-from datetime import datetime, timedelta
-from typing import Union, Tuple, Optional
 
 # Create unit registry for pint
-ureg = pint.UnitRegistry()
+ureg: pint.UnitRegistry = pint.UnitRegistry()
 
 
 def _convert_target_unit(target_unit):
@@ -573,7 +573,7 @@ def _convert_xarray(
         return result
 
     except Exception as e:
-        raise ValueError(f"Failed to convert xarray data: {e}")
+        raise ValueError(f"Failed to convert xarray data: {e}") from e
 
 
 def _convert_pint_quantity(
@@ -624,7 +624,6 @@ def _convert_pint_quantity(
     """
     # Extract values and handle source factor
     data_values = data.magnitude / source_factor
-    data_units = str(data.units)
 
     # Handle area - could be pint.Quantity or numpy/pandas
     if isinstance(area, pint.Quantity):
@@ -656,7 +655,7 @@ def _convert_pint_quantity(
         return final_result
 
     except Exception as e:
-        raise ValueError(f"Failed to convert pint.Quantity data: {e}")
+        raise ValueError(f"Failed to convert pint.Quantity data: {e}") from e
 
 
 def _convert_numpy_pandas(
@@ -715,7 +714,6 @@ def _convert_numpy_pandas(
         Index(['a', 'b', 'c'], dtype='object')
     """
     # Extract values for computation, preserve data structure
-    is_pandas = isinstance(data, (pd.Series, pd.DataFrame))
     data_index = None
     data_columns = None
 
@@ -766,7 +764,7 @@ def _convert_numpy_pandas(
             return result_values
 
     except Exception as e:
-        raise ValueError(f"Failed to convert numpy/pandas data: {e}")
+        raise ValueError(f"Failed to convert numpy/pandas data: {e}") from e
 
 
 def streamflow_unit_conv(

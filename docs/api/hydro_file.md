@@ -23,7 +23,7 @@ Reads time series data from NetCDF files into xarray Dataset format.
 import hydroutils as hu
 
 # Read NetCDF file
-ds = hu.read_ts_xrdataset('data.nc', var_name='precipitation')
+ds = hu.read_ts_xrdataset("data.nc", var_name="precipitation")
 print(f"Dataset shape: {ds.dims}")
 ```
 
@@ -95,10 +95,14 @@ Saves an object to a pickle file.
 ### unserialize_pickle
 
 ```python
-def unserialize_pickle(my_file: str) -> object
+def unserialize_pickle(my_file: str, *, trusted: bool = False) -> object
 ```
 
-Loads an object from a pickle file.
+Only open local pickle files that you trust. Plain containers of built-in values
+load by default. Loading a date, NumPy array or other object that requires class
+lookup now requires `unserialize_pickle(path, trusted=True)`. Verify the file's
+origin first. Reconstructing objects can execute code. Prefer JSON or a numeric
+`.npy` file when sharing data.
 
 ## NumPy Array Functions
 

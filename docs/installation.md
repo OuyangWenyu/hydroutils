@@ -110,10 +110,12 @@ Test your installation:
 
 ```python
 import hydroutils as hu
+
 print(hu.__version__)
 
 # Quick functionality test
 import numpy as np
+
 obs = np.random.rand(100)
 sim = obs + np.random.normal(0, 0.1, 100)
 stats = hu.stat_error(obs, sim)

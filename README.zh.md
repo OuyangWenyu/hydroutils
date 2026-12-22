@@ -101,18 +101,20 @@ print(f"MAE: {metrics['mae']:.3f}")
 
 # 可视化
 import matplotlib.pyplot as plt
-fig, ax = hydroutils.plot_ecdf([obs, sim], 
-                               labels=['观测值', '模拟值'],
-                               colors=['blue', 'red'])
+
+fig, ax = hydroutils.plot_ecdf(
+    [obs, sim], labels=["观测值", "模拟值"], colors=["blue", "red"]
+)
 plt.show()
 
 # 单位转换
 flow_cms = 100.0  # 立方米/秒
-flow_cfs = hydroutils.streamflow_unit_conv(flow_cms, 'cms', 'cfs')
+flow_cfs = hydroutils.streamflow_unit_conv(flow_cms, "cms", "cfs")
 print(f"流量: {flow_cms} m³/s = {flow_cfs:.2f} ft³/s")
 
 # 时间操作
 from datetime import datetime
+
 utc_offset = hydroutils.get_utc_offset_from_coordinates(39.9, 116.4)  # 北京
 print(f"北京 UTC 偏移: {utc_offset} 小时")
 ```

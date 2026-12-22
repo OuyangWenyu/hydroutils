@@ -10,6 +10,7 @@ Copyright (c) 2023-2024 Wenyu Ouyang. All rights reserved.
 
 import datetime
 from typing import Union
+
 import numpy as np
 import pandas as pd
 import pytz
@@ -40,7 +41,7 @@ def t2str(t_: Union[str, datetime.datetime]):
         raise NotImplementedError("We don't support this data type yet")
 
 
-def t_range_days(t_range, *, step=np.timedelta64(1, "D")) -> np.array:
+def t_range_days(t_range, *, step=np.timedelta64(1, "D")) -> np.ndarray:
     """Transform a date range into a uniformly-spaced array of dates.
 
     Args:
@@ -57,7 +58,7 @@ def t_range_days(t_range, *, step=np.timedelta64(1, "D")) -> np.array:
     """
     sd = datetime.datetime.strptime(t_range[0], "%Y-%m-%d")
     ed = datetime.datetime.strptime(t_range[1], "%Y-%m-%d")
-    return np.arange(sd, ed, step)
+    return np.arange(np.datetime64(sd), np.datetime64(ed), step)
 
 
 def t_range_days_timedelta(t_array, td=12, td_type="h"):
@@ -75,7 +76,9 @@ def t_range_days_timedelta(t_array, td=12, td_type="h"):
         AssertionError: If td_type is not one of 'Y','M','D','h','m','s'.
     """
     if td_type not in ["Y", "M", "D", "h", "m", "s"]:
-        raise ValueError(f"td_type must be one of 'Y','M','D','h','m','s', got {td_type}")
+        raise ValueError(
+            f"td_type must be one of 'Y','M','D','h','m','s', got {td_type}"
+        )
     t_array_final = [t + np.timedelta64(td, td_type) for t in t_array]
     return np.array(t_array_final)
 

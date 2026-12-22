@@ -18,7 +18,7 @@ import hydroutils as hu
 from datetime import datetime
 
 # String to datetime
-dt = hu.t2str('2023-01-01')  # Returns datetime(2023, 1, 1)
+dt = hu.t2str("2023-01-01")  # Returns datetime(2023, 1, 1)
 
 # Datetime to string
 s = hu.t2str(datetime(2023, 1, 1))  # Returns '2023-01-01'
@@ -45,7 +45,7 @@ Creates a uniformly-spaced array of dates from a date range.
 import hydroutils as hu
 import numpy as np
 
-dates = hu.t_range_days(['2000-01-01', '2000-01-05'])
+dates = hu.t_range_days(["2000-01-01", "2000-01-05"])
 # Returns array(['2000-01-01', '2000-01-02', '2000-01-03', '2000-01-04'])
 ```
 

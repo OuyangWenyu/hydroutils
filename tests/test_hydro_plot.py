@@ -1,6 +1,7 @@
-import numpy as np
 import matplotlib.pyplot as plt
-from hydroutils.hydro_plot import plot_ts, plot_rainfall_runoff
+import numpy as np
+
+from hydroutils.hydro_plot import plot_rainfall_runoff, plot_ts
 
 
 def test_plot_ts():
@@ -150,3 +151,14 @@ def test_plot_rainfall_runoff():
     )
     assert isinstance(fig, plt.Figure)
     assert isinstance(ax, plt.Axes)
+
+
+def test_ecdf_rejects_inconsistent_inputs_even_with_optimized_python():
+    import pytest
+
+    from hydroutils.hydro_plot import plot_ecdfs
+
+    with pytest.raises(ValueError, match="same number"):
+        plot_ecdfs([[1, 2]], [])
+    with pytest.raises(ValueError, match="increasing"):
+        plot_ecdfs([[1, 2]], [[0.8, 0.2]])

@@ -9,18 +9,20 @@ Copyright (c) 2021-2022 Wenyu Ouyang. All rights reserved.
 """
 
 import os
-from typing import Dict, Union
 import warnings
+from typing import Dict, Union
+
+import cartopy.crs as ccrs
+import matplotlib
+import matplotlib.lines as mlines
 import numpy as np
 import pandas as pd
-import matplotlib
 import seaborn as sns
-from matplotlib import gridspec, pyplot as plt
-from matplotlib.cm import ScalarMappable
-from mpl_toolkits.axes_grid1 import make_axes_locatable
-import matplotlib.lines as mlines
-import cartopy.crs as ccrs
 from cartopy.feature import NaturalEarthFeature
+from matplotlib import gridspec
+from matplotlib import pyplot as plt
+from matplotlib.cm import ScalarMappable
+from mpl_toolkits.axes_grid1 import make_axes_locatable  # type: ignore[import-untyped]
 
 from hydroutils.hydro_stat import ecdf
 
@@ -61,18 +63,19 @@ def setup_matplotlib_chinese():
         return True
     except Exception as e:
         warnings.warn(
-            f"Warning: Chinese font 'SimHei' not found, Chinese text may not display correctly. Error: {e}"
+            f"Warning: Chinese font 'SimHei' not found, Chinese text may not display correctly. Error: {e}",
+            stacklevel=2,
         )
         return False
 
 
 def plot_scatter_with_11line(
-    x: np.array,
-    y: np.array,
+    x: np.ndarray,
+    y: np.ndarray,
     point_color="blue",
     line_color="black",
-    xlim=[0.0, 1.0],
-    ylim=[0.0, 1.0],
+    xlim=(0.0, 1.0),
+    ylim=(0.0, 1.0),
     xlabel=None,
     ylabel=None,
 ):
@@ -177,8 +180,8 @@ def plot_heat_map(
         >>> plot_heat_map(data, fig_size=(8, 6))
     """
     if fig_size is not None:
-        fig = plt.figure(figsize=fig_size)
-    ax = sns.heatmap(
+        plt.figure(figsize=fig_size)
+    sns.heatmap(
         data=data,
         square=square,
         annot=annot,
@@ -294,7 +297,7 @@ def plot_boxes_matplotlib(
         median_labels = [format(s, f".{decimal_places}f") for s in medians_value]
         pos = range(len(medians_value))
         if show_median:
-            for tick, label in zip(pos, ax.get_xticklabels()):
+            for tick, _label in zip(pos, ax.get_xticklabels()):
                 # params of ax.text could be seen here: https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.text.html
                 ax.text(
                     pos[tick] + 1,
@@ -347,8 +350,7 @@ def swarmplot_without_legend(x, y, hue, vmin, vmax, cmap, **kwargs):
     ax = sns.swarmplot(x, y, hue, **kwargs)
     # remove the legend, because we want to set a colorbar instead
     ax.legend().remove()
-    norm = plt.Normalize(vmin, vmax)
-    sm = ScalarMappable(norm=norm, cmap=cmap)
+    ScalarMappable(norm=plt.Normalize(vmin, vmax), cmap=cmap)
     return fig
 
 
@@ -528,13 +530,12 @@ def swarmplot_with_cbar(cmap_str, cbar_label, ylim, *args, **kwargs):
     ax.legend().remove()
     # create colorbar
     cmap = plt.get_cmap(cmap_str)
-    for key, df in kwargs.items():
-        # if any criteria is not matched, we can filter this site
-        if key == "hue":
-            hue_name = kwargs[key]
-        elif key == "palette":
-            color_str = kwargs[key]
-    assert color_str == cmap_str
+    if kwargs.get("palette") != cmap_str:
+        raise ValueError("Use the same palette and colormap.")
+    df = kwargs.get("data", args[0] if args else None)
+    hue_name = kwargs.get("hue")
+    if df is None or hue_name is None:
+        raise ValueError("Provide the data table and the hue column.")
     norm = plt.Normalize(df[hue_name].min(), df[hue_name].max())
     sm = ScalarMappable(norm=norm, cmap=cmap)
     sm.set_array([])
@@ -633,11 +634,12 @@ def plot_boxs(
                 order=order,
             )
             # remove the legend, because we want to set a colorbar instead
-            plt.gca().legend_.remove()
+            legend = sns_box.get_legend()
+            if legend is not None:
+                legend.remove()
             # create colorbar
             divider = make_axes_locatable(plt.gca())
             ax_cb = divider.new_horizontal(size="5%", pad=0.05)
-            fig = sns_box.get_figure()
             fig.add_axes(ax_cb)
             cb1 = matplotlib.colorbar.ColorbarBase(
                 ax_cb, cmap=cmap, norm=norm, orientation="vertical"
@@ -728,7 +730,8 @@ def plot_diff_boxes(
         f, axes = plt.subplots(row_num, col_num)
         plt.subplots_adjust(hspace=hspace, wspace=wspace)
     else:
-        assert subplot_num <= row_and_col[0] * row_and_col[1]
+        if not (subplot_num <= row_and_col[0] * row_and_col[1]):
+            raise ValueError("The grid has too few cells for the requested subplots.")
         row_num = row_and_col[0]
         col_num = row_and_col[1]
         f, axes = plt.subplots(row_num, col_num)
@@ -755,7 +758,8 @@ def plot_diff_boxes(
                     showfliers=False,
                 )
         else:
-            assert x_col is not None
+            if not (x_col is not None):
+                raise ValueError("Specify x_col when plotting the selected column.")
             if row_num == 1 or col_num == 1:
                 sns.boxplot(
                     x=data.columns.values[x_col],
@@ -782,8 +786,8 @@ def plot_diff_boxes(
 
 
 def plot_ts(
-    t: Union[list, np.array],
-    y: Union[list, np.array],
+    t: Union[list, np.ndarray],
+    y: Union[list, np.ndarray],
     ax=None,
     t_bar=None,
     title=None,
@@ -806,9 +810,9 @@ def plot_ts(
     legends.
 
     Args:
-        t (Union[list, np.array]): Time values. Can be dates, numbers, or a list
+        t (Union[list, np.ndarray]): Time values. Can be dates, numbers, or a list
             of arrays (one per series).
-        y (Union[list, np.array]): Data values to plot. Can be a single array or
+        y (Union[list, np.ndarray]): Data values to plot. Can be a single array or
             list of arrays for multiple series.
         ax (matplotlib.axes.Axes, optional): Existing axes to plot on.
             Defaults to None.
@@ -859,7 +863,8 @@ def plot_ts(
         ax = fig.subplots()
         is_new_fig = True
     if dash_lines is not None:
-        assert isinstance(dash_lines, list)
+        if not (isinstance(dash_lines, list)):
+            raise ValueError("dash_lines must be a list.")
     else:
         dash_lines = np.full(len(t), False).tolist()
         # dash_lines[-1] = True
@@ -959,20 +964,28 @@ def plot_ecdfs(
     interval=0.1,
 ):
     """Empirical cumulative distribution function"""
-    assert isinstance(xs, list) and isinstance(ys, list)
-    assert len(xs) == len(ys)
+    if not (isinstance(xs, list) and isinstance(ys, list)):
+        raise ValueError("xs and ys must be lists.")
+    if not (len(xs) == len(ys)):
+        raise ValueError("xs and ys must have the same number of series.")
     if legends is not None:
-        assert isinstance(legends, list)
-        assert len(ys) == len(legends)
+        if not (isinstance(legends, list)):
+            raise ValueError("legends must be a list.")
+        if not (len(ys) == len(legends)):
+            raise ValueError("Supply the same number of legends and curves.")
     if style is not None:
-        assert isinstance(style, list)
-        assert len(ys) == len(style)
+        if not (isinstance(style, list)):
+            raise ValueError("style must be a list.")
+        if not (len(ys) == len(style)):
+            raise ValueError("Supply the same number of styles and curves.")
     for y in ys:
-        assert all(xi < yi for xi, yi in zip(y, y[1:]))
+        if not (all(xi < yi for xi, yi in zip(y, y[1:]))):
+            raise ValueError("Cumulative probabilities must be strictly increasing.")
     frames = []
     for i in range(len(xs)):
         str_i = x_str + str(i) if legends is None else legends[i]
-        assert all(xi < yi for xi, yi in zip(xs[i], xs[i][1:]))
+        if not (all(xi < yi for xi, yi in zip(xs[i], xs[i][1:]))):
+            raise ValueError("Sample values must be strictly increasing.")
         df_dict_i = {
             x_str: xs[i],
             y_str: ys[i],
@@ -1099,16 +1112,21 @@ def plot_ecdfs_matplot(
     _type_
         _description_
     """
-    assert isinstance(xs, list) and isinstance(ys, list)
-    assert len(xs) == len(ys)
+    if not (isinstance(xs, list) and isinstance(ys, list)):
+        raise ValueError("xs and ys must be lists.")
+    if not (len(xs) == len(ys)):
+        raise ValueError("xs and ys must have the same number of series.")
     if legends is not None:
-        assert isinstance(legends, list) and len(ys) == len(legends)
+        if not (isinstance(legends, list) and len(ys) == len(legends)):
+            raise ValueError("Supply a list with one legend per curve.")
     if dash_lines is not None:
-        assert isinstance(dash_lines, list)
+        if not (isinstance(dash_lines, list)):
+            raise ValueError("dash_lines must be a list.")
     else:
         dash_lines = np.full(len(xs), False).tolist()
     for y in ys:
-        assert all(xi < yi for xi, yi in zip(y, y[1:]))
+        if not (all(xi < yi for xi, yi in zip(y, y[1:]))):
+            raise ValueError("Cumulative probabilities must be strictly increasing.")
     fig = plt.figure(figsize=fig_size)
     ax = fig.add_axes([0.1, 0.1, 0.8, 0.8])
     for i in range(len(xs)):
@@ -1116,9 +1134,11 @@ def plot_ecdfs_matplot(
             np.nanmax(np.array(xs[i])) == np.inf
             or np.nanmin(np.array(xs[i])) == -np.inf
         ):
-            assert all(xi <= yi for xi, yi in zip(xs[i], xs[i][1:]))
+            if not (all(xi <= yi for xi, yi in zip(xs[i], xs[i][1:]))):
+                raise ValueError("Sample values must be nondecreasing.")
         else:
-            assert all(xi <= yi for xi, yi in zip(xs[i], xs[i][1:]))
+            if not (all(xi <= yi for xi, yi in zip(xs[i], xs[i][1:]))):
+                raise ValueError("Sample values must be nondecreasing.")
         (line_i,) = ax.plot(xs[i], ys[i], color=colors[i], label=legends[i])
         if dash_lines[i]:
             line_i.set_dashes([2, 2, 10, 2])
@@ -1172,8 +1192,10 @@ def plot_pdf_cdf(mydataframe, mycolumn):
 
 
 def plot_ts_matplot(t, y, color="r", ax=None, title=None):
-    assert isinstance(t, list)
-    assert isinstance(y, list)
+    if not (isinstance(t, list)):
+        raise ValueError("t must be a list.")
+    if not (isinstance(y, list)):
+        raise ValueError("y must be a list.")
     if ax is None:
         fig = plt.figure()
         ax = fig.subplots()
@@ -1195,7 +1217,7 @@ def plot_map_carto(
     value_range=None,
     fig_size=(8, 8),
     need_colorbar=True,
-    colorbar_size=[0.91, 0.318, 0.02, 0.354],
+    colorbar_size=(0.91, 0.318, 0.02, 0.354),
     cmap_str="jet",
     idx_lst=None,
     markers=None,
@@ -1283,7 +1305,8 @@ def plot_map_carto(
         vmin = np.min(mask_data)
         vmax = np.max(mask_data)
     else:
-        assert 0 <= pertile_range[0] < pertile_range[1] <= 100
+        if not (0 <= pertile_range[0] < pertile_range[1] <= 100):
+            raise ValueError("Percentile bounds must increase within [0, 100].")
         vmin = np.nanpercentile(data, pertile_range[0])
         vmax = np.nanpercentile(data, pertile_range[1])
     llcrnrlat = (np.min(lat),)
@@ -1307,17 +1330,20 @@ def plot_map_carto(
     ax.coastlines("50m", linewidth=0.8)
     if idx_lst is not None:
         if isinstance(marker_size, list):
-            assert len(marker_size) == len(idx_lst)
+            if not (len(marker_size) == len(idx_lst)):
+                raise ValueError("Supply one marker size per group.")
         else:
             marker_size = np.full(len(idx_lst), marker_size).tolist()
         if not isinstance(marker_size, list):
             markers = np.full(len(idx_lst), markers).tolist()
         else:
-            assert len(markers) == len(idx_lst)
+            if not (len(markers) == len(idx_lst)):
+                raise ValueError("Supply one marker per group.")
         if not isinstance(cmap_str, list):
             cmap_str = np.full(len(idx_lst), cmap_str).tolist()
         else:
-            assert len(cmap_str) == len(idx_lst)
+            if not (len(cmap_str) == len(idx_lst)):
+                raise ValueError("Supply one colormap per group.")
         if is_discrete:
             for i in range(len(idx_lst)):
                 ax.plot(
@@ -1329,7 +1355,7 @@ def plot_map_carto(
                     c=colors[i],
                     linestyle="",
                 )
-                ax.legend(prop=dict(size=legend_font_size))
+                ax.legend(prop={"size": legend_font_size})
         else:
             scatter = []
             for i in range(len(idx_lst)):
@@ -1354,7 +1380,7 @@ def plot_map_carto(
                     cbar.ax.tick_params(labelsize=colorbar_font_size)
             if category_names is not None:
                 ax.legend(
-                    scatter, category_names, prop=dict(size=legend_font_size), ncol=2
+                    scatter, category_names, prop={"size": legend_font_size}, ncol=2
                 )
     elif is_discrete:
         scatter = ax.scatter(lon, lat, c=data, s=marker_size)
@@ -1381,8 +1407,10 @@ def plot_map_carto(
 def plot_ts_map(dataMap, dataTs, lat, lon, t, sites_id, pertile_range=None):
     # show the map in a pop-up window
     matplotlib.use("TkAgg")
-    assert isinstance(dataMap, list)
-    assert isinstance(dataTs, list)
+    if not (isinstance(dataMap, list)):
+        raise ValueError("dataMap must be a list.")
+    if not (isinstance(dataTs, list)):
+        raise ValueError("dataTs must be a list.")
     # setup axes
     fig = plt.figure(figsize=(8, 8), dpi=100)
     gs = gridspec.GridSpec(2, 1)
@@ -1404,11 +1432,7 @@ def plot_ts_map(dataMap, dataTs, lat, lon, t, sites_id, pertile_range=None):
         yClick = event.ydata
         d = np.sqrt((xClick - lon) ** 2 + (yClick - lat) ** 2)
         ind = np.argmin(d)
-        titleStr = "site_id %s, lat %.3f, lon %.3f" % (
-            sites_id[ind],
-            lat[ind],
-            lon[ind],
-        )
+        titleStr = f"site_id {sites_id[ind]}, lat {lat[ind]:.3f}, lon {lon[ind]:.3f}"
         tsLst = dataTs[ind]
         plot_ts_matplot(t, tsLst, ax=ax2, title=titleStr)
         # following funcs both work
@@ -1442,9 +1466,9 @@ def plot_rainfall_runoff(
     normally.
 
     Args:
-        t (Union[np.array, list]): Time values. If list, must match length of qs.
+        t (Union[np.ndarray, list]): Time values. If list, must match length of qs.
         p (np.array): Precipitation time series.
-        qs (Union[np.array, list]): Streamflow time series. Can be single array
+        qs (Union[np.ndarray, list]): Streamflow time series. Can be single array
             or list of arrays for multiple series.
         fig_size (tuple, optional): Figure size as (width, height).
             Defaults to (8, 6).
@@ -1486,7 +1510,8 @@ def plot_rainfall_runoff(
     """
     fig, ax = plt.subplots(figsize=fig_size)
     if dash_lines is not None:
-        assert isinstance(dash_lines, list)
+        if not (isinstance(dash_lines, list)):
+            raise ValueError("dash_lines must be a list.")
     else:
         dash_lines = np.full(len(qs), False).tolist()
     for k in range(len(qs)):
@@ -1541,6 +1566,7 @@ def plot_rainfall_runoff_xu(
     ylabel="streamflow(m^3/s)",
     prcp_ylabel="prcp(mm/day)",
 ):
+    del leg_lst  # Retain the existing keyword for callers.
     obs, pred = qs
 
     fig, ax1 = plt.subplots(figsize=fig_size)
@@ -1624,7 +1650,7 @@ def plot_rainfall_runoff_chai(
         transform=ax2.transAxes,
         fontsize=12,
         verticalalignment="top",
-        bbox=dict(facecolor="white", alpha=0.5),
+        bbox={"facecolor": "white", "alpha": 0.5},
     )
     ax2.legend()
 
@@ -1748,7 +1774,7 @@ def plot_event_characteristics(
     ]
     label_text = "\n".join(labels)
     value_text = "\n".join(values)
-    bbox_props = dict(boxstyle="round,pad=0.5", facecolor="wheat", alpha=0.8)
+    bbox_props = {"boxstyle": "round,pad=0.5", "facecolor": "wheat", "alpha": 0.8}
     ax1.text(
         0.85,
         0.95,

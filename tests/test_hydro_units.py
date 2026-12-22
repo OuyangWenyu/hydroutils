@@ -8,23 +8,24 @@ FilePath: \hydroutils\tests\test_hydro_units.py
 Copyright (c) 2023-2026 Wenyu Ouyang. All rights reserved.
 """
 
-import numpy as np
-import pandas as pd
-import xarray as xr
-import pint
-import pytest
 from datetime import datetime
 
+import numpy as np
+import pandas as pd
+import pint
+import pytest
+import xarray as xr
+
 from hydroutils.hydro_units import (
-    streamflow_unit_conv,
+    _get_actual_source_unit,
+    _get_unit_conversion_info,
+    _is_inverse_conversion,
+    _normalize_unit,
+    _validate_inverse_consistency,
     detect_time_interval,
     get_time_interval_info,
+    streamflow_unit_conv,
     validate_unit_compatibility,
-    _normalize_unit,
-    _is_inverse_conversion,
-    _validate_inverse_consistency,
-    _get_unit_conversion_info,
-    _get_actual_source_unit,
 )
 
 # Create unit registry for pint

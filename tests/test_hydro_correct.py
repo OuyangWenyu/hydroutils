@@ -2,14 +2,16 @@
 Test module for hydro_correct.py
 """
 
-import pytest
+from datetime import datetime, timedelta
+
 import numpy as np
 import pandas as pd
-from datetime import datetime, timedelta
+import pytest
+
 from hydroutils.hydro_correct import (
+    HydrographCorrector,
     apply_water_balance_correction,
     calculate_water_balance_metrics,
-    HydrographCorrector,
 )
 
 
