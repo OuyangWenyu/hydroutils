@@ -26,6 +26,7 @@ jobs:
 
         env:
             SDKROOT: /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk
+            MPLBACKEND: Agg
         steps:
             - name: Checkout code
               uses: actions/checkout@v4
